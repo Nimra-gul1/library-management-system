@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ledger &amp; Stack — Library Management System</title>
+<style>
+  :root{
+    --ink:#1B1F2A;
+    --ink-soft:#3A4152;
+    --muted:#6B6455;
+    --parchment:#F3ECDD;
+    --parchment-dark:#E7DCC3;
+    --card:#FFFDF7;
+    --green:#1F4D3A;
+    --green-dark:#153629;
+    --green-soft:#DDE8E0;
+    --brass:#B8935B;
+    --brass-soft:#EFE3CB;
+    --stamp:#B23A2F;
+    --stamp-soft:#F6E1DD;
+    --line:#D8CDB3;
+    --radius:3px;
+    --shadow-card: 0 1px 0 rgba(27,31,42,0.05), 0 6px 16px -8px rgba(27,31,42,0.25);
+    --font-display: Georgia, 'Times New Roman', Times, serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--parchment);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(27,31,42,0.05) 1px, transparent 0);
+    background-size: 22px 22px;
+    color:var(--ink);
+    font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background:var(--brass-soft); }
+
+  /* ---------- Layout ---------- */
+  .app{
+    display:grid;
+    grid-template-columns: 232px 1fr;
+    min-height:100vh;
+  }
+  @media (max-width: 860px){
+    .app{ grid-template-columns: 1fr; }
+    .sidebar{ position:sticky; top:0; z-index:20; }
+  }
+
+  .sidebar{
+    background:var(--green-dark);
+    color:#EFE7D5;
+    padding:28px 0 20px;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .brand{
+    padding:0 22px 22px;
+    border-bottom:1px solid rgba(239,231,213,0.15);
+    margin-bottom:14px;
+  }
+  .brand-mark{
+    font-family:var(--font-display);
+    font-size:22px;
+    font-weight:700;
+    letter-spacing:0.3px;
+    line-height:1.15;
+  }
+  .brand-sub{
+    font-family:var(--font-mono);
+    font-size:10.5px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--brass);
+    margin-top:6px;
+  }
+  .nav-group{ padding:0 12px; display:flex; flex-direction:column; gap:2px; }
+  .nav-tab{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:11px 14px;
+    border-radius:2px;
+    color:#D9D2BE;
+    text-decoration:none;
+    font-size:13.5px;
+    cursor:pointer;
+    border-left:3px solid transparent;
+    transition:background .15s ease, color .15s ease;
+    user-select:none;
+  }
+  .nav-tab .tag{
+    font-family:var(--font-mono);
+    font-size:10px;
+    opacity:.6;
+    letter-spacing:1px;
+  }
+  .nav-tab:hover{ background:rgba(239,231,213,0.06); color:#fff; }
+  .nav-tab.active{
+    background:var(--card);
+    color:var(--green-dark);
+    border-left:3px solid var(--brass);
+    font-weight:600;
+  }
+  .nav-tab.active .tag{ color:var(--green); opacity:.7;}
+  .sidebar-foot{
+    margin-top:auto;
+    padding:14px 22px 4px;
+    font-family:var(--font-mono);
+    font-size:10.5px;
+    color:rgba(239,231,213,0.45);
+    border-top:1px solid rgba(239,231,213,0.12);
+  }
+
+  .main{
+    padding:34px 42px 60px;
+    max-width:1180px;
+  }
+  @media (max-width: 620px){ .main{ padding:22px 16px 50px; } }
+
+  .view{ display:none; }
+  .view.active{ display:block; animation:fadein .25s ease; }
+  @keyframes fadein{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
+
+  .view-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    gap:20px;
+    margin-bottom:26px;
+    padding-bottom:16px;
+    border-bottom:2px solid var(--ink);
+  }
+  .view-head h1{
+    font-family:var(--font-display);
+    font-size:30px;
+    margin:0 0 4px;
+    letter-spacing:0.2px;
+  }
+  .view-head p{ margin:0; color:var(--muted); font-size:13.5px; max-width:520px; }
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--brass);
+    display:block;
+    margin-bottom:6px;
+  }
+
+  /* ---------- Buttons & inputs ---------- */
+  .btn{
+    font-family:var(--font-body);
+    font-size:13px;
+    font-weight:600;
+    padding:10px 18px;
+    border-radius:2px;
+    border:1.5px solid var(--ink);
+    background:var(--ink);
+    color:var(--parchment);
+    cursor:pointer;
+    letter-spacing:0.2px;
+    transition:transform .1s ease, background .15s ease;
+    white-space:nowrap;
+  }
+  .btn:hover{ background:var(--green-dark); border-color:var(--green-dark); }
+  .btn:active{ transform:translateY(1px); }
+  .btn.ghost{ background:transparent; color:var(--ink); }
+  .btn.ghost:hover{ background:var(--ink); color:var(--parchment); }
+  .btn.small{ padding:6px 12px; font-size:12px; }
+  .btn.danger{ background:var(--stamp); border-color:var(--stamp); }
+  .btn.danger:hover{ background:#8f2d24; border-color:#8f2d24; }
+  .btn:disabled{ opacity:.4; cursor:not-allowed; }
+
+  input, select{
+    font-family:var(--font-body);
+    font-size:13.5px;
+    padding:9px 11px;
+    border:1.5px solid var(--line);
+    border-radius:2px;
+    background:var(--card);
+    color:var(--ink);
+    width:100%;
+  }
+  input:focus, select:focus, .btn:focus-visible, .nav-tab:focus-visible{
+    outline:2px solid var(--green);
+    outline-offset:1px;
+  }
+  label{ font-size:12px; color:var(--muted); font-weight:600; display:block; margin-bottom:5px; letter-spacing:0.2px; }
+  .field{ margin-bottom:14px; }
+  .field-row{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:560px){ .field-row{ grid-template-columns:1fr; } }
+
+  .toolbar{
+    display:flex; gap:12px; align-items:center; flex-wrap:wrap;
+    margin-bottom:18px;
+  }
+  .toolbar input[type="search"]{ max-width:280px; }
+  .spacer{ flex:1; }
+
+  /* ---------- Stat cards ---------- */
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:14px;
+    margin-bottom:30px;
+  }
+  @media (max-width:800px){ .stats{ grid-template-columns:repeat(2,1fr);} }
+  .stat-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px 18px 16px;
+    box-shadow:var(--shadow-card);
+    position:relative;
+    overflow:hidden;
+  }
+  .stat-card::before{
+    content:"";
+    position:absolute; left:0; top:0; bottom:0; width:4px;
+    background:var(--green);
+  }
+  .stat-card.accent-brass::before{ background:var(--brass); }
+  .stat-card.accent-stamp::before{ background:var(--stamp); }
+  .stat-num{ font-family:var(--font-display); font-size:32px; font-weight:700; line-height:1; }
+  .stat-label{ font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:1.2px; margin-top:8px; }
+
+  /* ---------- Index-card grid (books) ---------- */
+  .card-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(250px,1fr));
+    gap:16px;
+  }
+  .book-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow-card);
+    padding:16px 16px 14px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    position:relative;
+  }
+  .book-card .call-no{
+    font-family:var(--font-mono);
+    font-size:10.5px;
+    color:var(--brass);
+    letter-spacing:1px;
+  }
+  .book-card h3{
+    font-family:var(--font-display);
+    font-size:17px;
+    margin:0;
+    line-height:1.25;
+  }
+  .book-card .author{ font-size:12.5px; color:var(--muted); font-style:italic; }
+  .book-card .meta-row{
+    display:flex; justify-content:space-between; align-items:center;
+    font-family:var(--font-mono); font-size:11px; color:var(--ink-soft);
+    border-top:1px dashed var(--line); padding-top:8px; margin-top:4px;
+  }
+  .avail-pill{
+    display:inline-block; padding:2px 8px; border-radius:20px;
+    font-family:var(--font-body); font-size:11px; font-weight:700;
+  }
+  .avail-pill.yes{ background:var(--green-soft); color:var(--green-dark); }
+  .avail-pill.no{ background:var(--stamp-soft); color:var(--stamp); }
+  .card-actions{ display:flex; gap:8px; margin-top:6px; }
+
+  /* ---------- Tables ---------- */
+  table{ width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); }
+  th,td{ text-align:left; padding:11px 12px; font-size:13px; border-bottom:1px solid var(--line); }
+  th{
+    font-family:var(--font-mono); font-size:10.5px; letter-spacing:1px; text-transform:uppercase;
+    color:var(--muted); background:var(--parchment-dark);
+  }
+  tr:last-child td{ border-bottom:none; }
+  tr:hover td{ background:rgba(31,77,58,0.035); }
+  .table-wrap{ border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow-card); }
+
+  /* ---------- Due-date stamp (signature element) ---------- */
+  .stamp-box{
+    font-family:var(--font-mono);
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:4px 9px;
+    border:1.5px dashed var(--ink-soft);
+    border-radius:2px;
+    font-size:11.5px;
+    letter-spacing:0.5px;
+    color:var(--ink-soft);
+    background:rgba(255,253,247,0.6);
+  }
+  .stamp-box.overdue{
+    border-color:var(--stamp);
+    color:var(--stamp);
+    background:var(--stamp-soft);
+    transform:rotate(-1.2deg);
+    font-weight:700;
+  }
+  .stamp-box.overdue::before{ content:"⚑ "; }
+  .stamp-box.ok{ border-color:var(--green); color:var(--green-dark); background:var(--green-soft); }
+
+  .badge{
+    font-family:var(--font-mono); font-size:10.5px; letter-spacing:1px; text-transform:uppercase;
+    padding:3px 8px; border-radius:20px; font-weight:700;
+  }
+  .badge.issued{ background:var(--brass-soft); color:#8a6a30; }
+  .badge.returned{ background:var(--green-soft); color:var(--green-dark); }
+  .badge.overdue{ background:var(--stamp-soft); color:var(--stamp); }
+
+  .empty-state{
+    border:1.5px dashed var(--line);
+    border-radius:var(--radius);
+    padding:40px 20px;
+    text-align:center;
+    color:var(--muted);
+    font-size:13.5px;
+    background:rgba(255,253,247,0.5);
+  }
+  .empty-state strong{ display:block; color:var(--ink); font-family:var(--font-display); font-size:16px; margin-bottom:6px; }
+
+  /* ---------- Modal ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(27,31,42,0.55);
+    display:none; align-items:center; justify-content:center; z-index:100; padding:20px;
+  }
+  .overlay.open{ display:flex; }
+  .modal{
+    background:var(--parchment);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    width:100%; max-width:480px;
+    max-height:88vh; overflow-y:auto;
+    box-shadow:0 24px 60px -12px rgba(0,0,0,0.4);
+  }
+  .modal-head{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:18px 22px; border-bottom:2px solid var(--ink);
+  }
+  .modal-head h2{ font-family:var(--font-display); font-size:19px; margin:0; }
+  .modal-close{ background:none; border:none; font-size:20px; cursor:pointer; color:var(--muted); line-height:1;}
+  .modal-body{ padding:20px 22px 22px; }
+  .modal-foot{ display:flex; justify-content:flex-end; gap:10px; margin-top:6px; }
+
+  .toast{
+    position:fixed; bottom:24px; right:24px; z-index:200;
+    background:var(--ink); color:var(--parchment);
+    padding:12px 18px; border-radius:2px; font-size:13px;
+    box-shadow:0 10px 30px -6px rgba(0,0,0,0.4);
+    display:flex; align-items:center; gap:10px;
+    transform:translateY(20px); opacity:0; pointer-events:none;
+    transition:all .25s ease;
+    border-left:3px solid var(--brass);
+  }
+  .toast.show{ transform:translateY(0); opacity:1; }
+
+  .hidden{ display:none !important; }
+  .muted-text{ color:var(--muted); font-size:12.5px; }
+  .section-note{ font-size:12.5px; color:var(--muted); margin:-6px 0 18px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">Ledger &amp; Stack</div>
+      <div class="brand-sub">Library Systems</div>
+    </div>
+    <nav class="nav-group">
+      <div class="nav-tab active" data-view="dashboard"><span>Dashboard</span></div>
+      <div class="nav-tab" data-view="catalog"><span>Catalog</span> <span class="tag">BOOKS</span></div>
+      <div class="nav-tab" data-view="borrowers"><span>Borrowers</span> <span class="tag">STUDENTS</span></div>
+      <div class="nav-tab" data-view="circulation"><span>Circulation</span> <span class="tag">ISSUE/RETURN</span></div>
+      <div class="nav-tab" data-view="overdue"><span>Overdue &amp; Fines</span></div>
+    </nav>
+    <div class="sidebar-foot">Local records · private to this device</div>
+  </aside>
+
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <section class="view active" id="view-dashboard">
+      <div class="view-head">
+        <div>
+          <span class="eyebrow">Reading room</span>
+          <h1>Dashboard</h1>
+          <p>A running index of your collection, borrowers, and circulation health.</p>
+        </div>
+        <button class="btn" onclick="switchView('catalog'); openBookModal();">+ Add a Book</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-num" id="stat-total-books">0</div>
+          <div class="stat-label">Titles catalogued</div>
+        </div>
+        <div class="stat-card accent-brass">
+          <div class="stat-num" id="stat-total-copies">0</div>
+          <div class="stat-label">Copies available</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="stat-issued">0</div>
+          <div class="stat-label">Currently issued</div>
+        </div>
+        <div class="stat-card accent-stamp">
+          <div class="stat-num" id="stat-overdue">0</div>
+          <div class="stat-label">Overdue returns</div>
+        </div>
+      </div>
+
+      <span class="eyebrow">On the desk</span>
+      <h1 style="font-size:19px;margin:0 0 12px;">Recently issued</h1>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Title</th><th>Borrower</th><th>Issued</th><th>Due</th><th>Status</th></tr></thead>
+          <tbody id="dashboard-recent"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CATALOG -->
+    <section class="view" id="view-catalog">
+      <div class="view-head">
+        <div>
+          <span class="eyebrow">Card catalog</span>
+          <h1>Book Inventory</h1>
+          <p>Add, search, and update titles — every entry tracks its ISBN, publisher, and copy count.</p>
+        </div>
+        <button class="btn" onclick="openBookModal()">+ Add a Book</button>
+      </div>
+
+      <div class="toolbar">
+        <input type="search" id="book-search" placeholder="Search title, author, or ISBN…" oninput="renderCatalog()">
+        <select id="book-filter" onchange="renderCatalog()" style="width:auto;">
+          <option value="all">All titles</option>
+          <option value="available">Available only</option>
+          <option value="out">Fully issued</option>
+        </select>
+        <div class="spacer"></div>
+        <span class="muted-text" id="catalog-count"></span>
+      </div>
+
+      <div class="card-grid" id="catalog-grid"></div>
+    </section>
+
+    <!-- BORROWERS -->
+    <section class="view" id="view-borrowers">
+      <div class="view-head">
+        <div>
+          <span class="eyebrow">Student index</span>
+          <h1>Borrowers</h1>
+          <p>Maintain your registered borrowers and see their current standing.</p>
+        </div>
+        <button class="btn" onclick="openBorrowerModal()">+ Add Borrower</button>
+      </div>
+
+      <div class="toolbar">
+        <input type="search" id="borrower-search" placeholder="Search name or roll number…" oninput="renderBorrowers()">
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Roll No.</th><th>Name</th><th>Contact</th><th>Books held</th><th>Standing</th><th></th></tr></thead>
+          <tbody id="borrowers-body"></tbody>
+        </table>
+      </div>
+      <div id="borrowers-empty" class="empty-state hidden">
+        <strong>No borrowers yet</strong>
+        Add a student to start issuing books.
+      </div>
+    </section>
+
+    <!-- CIRCULATION -->
+    <section class="view" id="view-circulation">
+      <div class="view-head">
+        <div>
+          <span class="eyebrow">Issue desk</span>
+          <h1>Circulation</h1>
+          <p>Issue a book to a borrower, or process a return with automatic fine calculation.</p>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn ghost" onclick="openIssueModal()">↦ Issue Book</button>
+        </div>
+      </div>
+
+      <span class="eyebrow">Active loans</span>
+      <div class="table-wrap" style="margin-bottom:8px;">
+        <table>
+          <thead><tr><th>Title</th><th>Borrower</th><th>Issued</th><th>Due date</th><th>Status</th><th></th></tr></thead>
+          <tbody id="circulation-body"></tbody>
+        </table>
+      </div>
+      <div id="circulation-empty" class="empty-state hidden">
+        <strong>The circulation desk is quiet</strong>
+        No books are currently checked out.
+      </div>
+    </section>
+
+    <!-- OVERDUE & FINES -->
+    <section class="view" id="view-overdue">
+      <div class="view-head">
+        <div>
+          <span class="eyebrow">Fine ledger</span>
+          <h1>Overdue &amp; Fines</h1>
+          <p>Fines accrue at <strong>Rs. 20/day</strong> past the due date. Settle a fine when the book is returned.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Title</th><th>Borrower</th><th>Due date</th><th>Days overdue</th><th>Fine accrued</th><th></th></tr></thead>
+          <tbody id="overdue-body"></tbody>
+        </table>
+      </div>
+      <div id="overdue-empty" class="empty-state hidden">
+        <strong>No overdue books</strong>
+        Everything currently on loan is within its due date.
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- MODAL: Add/Edit Book -->
+<div class="overlay" id="modal-book">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="book-modal-title">Add a Book</h2>
+      <button class="modal-close" onclick="closeModal('modal-book')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="book-edit-id">
+      <div class="field">
+        <label>Title</label>
+        <input type="text" id="book-title" placeholder="e.g. Introduction to Algorithms">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Author</label>
+          <input type="text" id="book-author" placeholder="e.g. Thomas H. Cormen">
+        </div>
+        <div class="field">
+          <label>ISBN</label>
+          <input type="text" id="book-isbn" placeholder="e.g. 978-0262046305">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Publisher</label>
+          <input type="text" id="book-publisher" placeholder="e.g. MIT Press">
+        </div>
+        <div class="field">
+          <label>Year published</label>
+          <input type="number" id="book-year" placeholder="e.g. 2022">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Category</label>
+          <input type="text" id="book-category" placeholder="e.g. Computer Science">
+        </div>
+        <div class="field">
+          <label>Total copies</label>
+          <input type="number" id="book-copies" min="1" value="1">
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" onclick="closeModal('modal-book')">Cancel</button>
+        <button class="btn" onclick="saveBook()">Save book</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Add Borrower -->
+<div class="overlay" id="modal-borrower">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Add Borrower</h2>
+      <button class="modal-close" onclick="closeModal('modal-borrower')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Full name</label>
+        <input type="text" id="borrower-name" placeholder="e.g. Nimra Gul">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Roll / Registration no.</label>
+          <input type="text" id="borrower-roll" placeholder="e.g. SP22-BSE-045">
+        </div>
+        <div class="field">
+          <label>Phone</label>
+          <input type="text" id="borrower-phone" placeholder="e.g. 0300-1234567">
+        </div>
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="borrower-email" placeholder="e.g. name@university.edu.pk">
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" onclick="closeModal('modal-borrower')">Cancel</button>
+        <button class="btn" onclick="saveBorrower()">Save borrower</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Issue Book -->
+<div class="overlay" id="modal-issue">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Issue a Book</h2>
+      <button class="modal-close" onclick="closeModal('modal-issue')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Book</label>
+        <select id="issue-book"></select>
+      </div>
+      <div class="field">
+        <label>Borrower</label>
+        <select id="issue-borrower"></select>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Issue date</label>
+          <input type="date" id="issue-date">
+        </div>
+        <div class="field">
+          <label>Loan period (days)</label>
+          <input type="number" id="issue-period" value="14" min="1">
+        </div>
+      </div>
+      <p class="section-note">Due date is calculated automatically from the issue date and loan period.</p>
+      <div class="modal-foot">
+        <button class="btn ghost" onclick="closeModal('modal-issue')">Cancel</button>
+        <button class="btn" onclick="issueBook()">Confirm issue</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ======================= DATA LAYER ======================= */
+const STORE_KEYS = { books:'library:books', borrowers:'library:borrowers', txns:'library:txns' };
+let books = [];
+let borrowers = [];
+let txns = [];
+const FINE_PER_DAY = 20; // Rs.
+
+async function loadAll(){
+  books = await loadKey(STORE_KEYS.books, []);
+  borrowers = await loadKey(STORE_KEYS.borrowers, []);
+  txns = await loadKey(STORE_KEYS.txns, []);
+  renderAll();
+}
+async function loadKey(key, fallback){
+  try{
+    const res = await window.storage.get(key, false);
+    return res && res.value ? JSON.parse(res.value) : fallback;
+  }catch(e){ return fallback; }
+}
+async function persist(key, value){
+  try{
+    await window.storage.set(key, JSON.stringify(value), false);
+  }catch(e){ console.error('Storage error', e); showToast('Could not save — storage error'); }
+}
+function saveBooksStore(){ persist(STORE_KEYS.books, books); }
+function saveBorrowersStore(){ persist(STORE_KEYS.borrowers, borrowers); }
+function saveTxnsStore(){ persist(STORE_KEYS.txns, txns); }
+
+function uid(prefix){ return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function daysBetween(a,b){ return Math.round((new Date(b) - new Date(a)) / 86400000); }
+function fmtDate(d){ return d ? new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—'; }
+
+/* ======================= NAV ======================= */
+function switchView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelector(`.nav-tab[data-view="${name}"]`).classList.add('active');
+}
+document.querySelectorAll('.nav-tab').forEach(tab=>{
+  tab.addEventListener('click', ()=> switchView(tab.dataset.view));
+});
+
+/* ======================= MODALS ======================= */
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(ov=>{
+  ov.addEventListener('click', (e)=>{ if(e.target === ov) closeModal(ov.id); });
+});
+
+function openBookModal(editId){
+  document.getElementById('book-modal-title').textContent = editId ? 'Edit Book' : 'Add a Book';
+  document.getElementById('book-edit-id').value = editId || '';
+  if(editId){
+    const b = books.find(x=>x.id===editId);
+    document.getElementById('book-title').value = b.title;
+    document.getElementById('book-author').value = b.author;
+    document.getElementById('book-isbn').value = b.isbn;
+    document.getElementById('book-publisher').value = b.publisher;
+    document.getElementById('book-year').value = b.year;
+    document.getElementById('book-category').value = b.category;
+    document.getElementById('book-copies').value = b.totalCopies;
+  } else {
+    ['book-title','book-author','book-isbn','book-publisher','book-year','book-category'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('book-copies').value = 1;
+  }
+  openModal('modal-book');
+}
+
+function openBorrowerModal(){
+  ['borrower-name','borrower-roll','borrower-phone','borrower-email'].forEach(id=>document.getElementById(id).value='');
+  openModal('modal-borrower');
+}
+
+function openIssueModal(preselectIsbn){
+  const bookSel = document.getElementById('issue-book');
+  const availableBooks = books.filter(b=>b.availableCopies>0);
+  bookSel.innerHTML = availableBooks.length
+    ? availableBooks.map(b=>`<option value="${b.id}">${escapeHtml(b.title)} — ${b.isbn} (${b.availableCopies} left)</option>`).join('')
+    : '<option value="">No copies available</option>';
+  if(preselectIsbn){ bookSel.value = preselectIsbn; }
+
+  const borrowerSel = document.getElementById('issue-borrower');
+  borrowerSel.innerHTML = borrowers.length
+    ? borrowers.map(b=>`<option value="${b.id}">${escapeHtml(b.name)} (${b.roll})</option>`).join('')
+    : '<option value="">Add a borrower first</option>';
+
+  document.getElementById('issue-date').value = todayStr();
+  document.getElementById('issue-period').value = 14;
+  openModal('modal-issue');
+}
+
+function escapeHtml(s){ return String(s??'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+/* ======================= BOOKS ======================= */
+function saveBook(){
+  const title = document.getElementById('book-title').value.trim();
+  const author = document.getElementById('book-author').value.trim();
+  const isbn = document.getElementById('book-isbn').value.trim();
+  const publisher = document.getElementById('book-publisher').value.trim();
+  const year = document.getElementById('book-year').value.trim();
+  const category = document.getElementById('book-category').value.trim();
+  const copies = parseInt(document.getElementById('book-copies').value) || 1;
+  const editId = document.getElementById('book-edit-id').value;
+
+  if(!title || !author || !isbn){ showToast('Title, author, and ISBN are required'); return; }
+
+  if(editId){
+    const b = books.find(x=>x.id===editId);
+    const issuedCount = b.totalCopies - b.availableCopies;
+    b.title=title; b.author=author; b.isbn=isbn; b.publisher=publisher; b.year=year; b.category=category;
+    b.totalCopies = copies;
+    b.availableCopies = Math.max(0, copies - issuedCount);
+    showToast('Book updated');
+  } else {
+    books.push({
+      id: uid('bk'), title, author, isbn, publisher, year, category,
+      totalCopies: copies, availableCopies: copies, addedDate: todayStr()
+    });
+    showToast('Book added to catalog');
+  }
+  saveBooksStore();
+  closeModal('modal-book');
+  renderAll();
+}
+
+function deleteBook(id){
+  const b = books.find(x=>x.id===id);
+  if(b.availableCopies < b.totalCopies){ showToast('Cannot delete — copies are on loan'); return; }
+  books = books.filter(x=>x.id!==id);
+  saveBooksStore();
+  renderAll();
+  showToast('Book removed');
+}
+
+function renderCatalog(){
+  const q = (document.getElementById('book-search')?.value || '').toLowerCase();
+  const filter = document.getElementById('book-filter')?.value || 'all';
+  let list = books.filter(b=>
+    b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q) || b.isbn.toLowerCase().includes(q)
+  );
+  if(filter==='available') list = list.filter(b=>b.availableCopies>0);
+  if(filter==='out') list = list.filter(b=>b.availableCopies===0);
+
+  const grid = document.getElementById('catalog-grid');
+  document.getElementById('catalog-count').textContent = `${list.length} of ${books.length} titles`;
+
+  if(!books.length){
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><strong>Your catalog is empty</strong>Add your first book to begin.</div>`;
+    return;
+  }
+  if(!list.length){
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><strong>No matches</strong>Try a different search term.</div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(b=>`
+    <div class="book-card">
+      <div class="call-no">ISBN ${escapeHtml(b.isbn)} · ${escapeHtml(b.category||'General')}</div>
+      <h3>${escapeHtml(b.title)}</h3>
+      <div class="author">${escapeHtml(b.author)}</div>
+      <div class="muted-text">${escapeHtml(b.publisher||'Unknown publisher')}${b.year? ' · '+escapeHtml(b.year):''}</div>
+      <div class="meta-row">
+        <span class="avail-pill ${b.availableCopies>0?'yes':'no'}">${b.availableCopies}/${b.totalCopies} available</span>
+        <span>${b.availableCopies>0?'On shelf':'Fully issued'}</span>
+      </div>
+      <div class="card-actions">
+        <button class="btn small ghost" onclick="openBookModal('${b.id}')">Edit</button>
+        <button class="btn small ${b.availableCopies>0?'':'danger'}" ${b.availableCopies>0?`onclick="openIssueModal('${b.id}')"`:'disabled'}>${b.availableCopies>0?'Issue':'None left'}</button>
+        <button class="btn small danger" onclick="deleteBook('${b.id}')">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ======================= BORROWERS ======================= */
+function saveBorrower(){
+  const name = document.getElementById('borrower-name').value.trim();
+  const roll = document.getElementById('borrower-roll').value.trim();
+  const phone = document.getElementById('borrower-phone').value.trim();
+  const email = document.getElementById('borrower-email').value.trim();
+  if(!name || !roll){ showToast('Name and roll number are required'); return; }
+  borrowers.push({ id: uid('br'), name, roll, phone, email, joinDate: todayStr() });
+  saveBorrowersStore();
+  closeModal('modal-borrower');
+  renderAll();
+  showToast('Borrower added');
+}
+
+function deleteBorrower(id){
+  const active = txns.some(t=>t.borrowerId===id && t.status!=='returned');
+  if(active){ showToast('Cannot remove — borrower has active loans'); return; }
+  borrowers = borrowers.filter(x=>x.id!==id);
+  saveBorrowersStore();
+  renderAll();
+  showToast('Borrower removed');
+}
+
+function renderBorrowers(){
+  const q = (document.getElementById('borrower-search')?.value || '').toLowerCase();
+  const list = borrowers.filter(b=> b.name.toLowerCase().includes(q) || b.roll.toLowerCase().includes(q));
+  const body = document.getElementById('borrowers-body');
+  const emptyEl = document.getElementById('borrowers-empty');
+
+  if(!borrowers.length){ body.innerHTML=''; emptyEl.classList.remove('hidden'); return; }
+  emptyEl.classList.add('hidden');
+
+  body.innerHTML = list.map(b=>{
+    const held = txns.filter(t=>t.borrowerId===b.id && t.status!=='returned').length;
+    const overdue = txns.some(t=>t.borrowerId===b.id && isOverdue(t));
+    return `<tr>
+      <td style="font-family:var(--font-mono);">${escapeHtml(b.roll)}</td>
+      <td>${escapeHtml(b.name)}</td>
+      <td class="muted-text">${escapeHtml(b.phone||'—')}${b.email?' · '+escapeHtml(b.email):''}</td>
+      <td>${held}</td>
+      <td>${overdue ? '<span class="badge overdue">Overdue</span>' : (held>0 ? '<span class="badge issued">Active</span>' : '<span class="badge returned">Clear</span>')}</td>
+      <td><button class="btn small ghost" onclick="deleteBorrower('${b.id}')">Remove</button></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ======================= CIRCULATION ======================= */
+function isOverdue(t){
+  return t.status !== 'returned' && daysBetween(t.dueDate, todayStr()) > 0;
+}
+function fineFor(t){
+  const endDate = t.returnDate || todayStr();
+  const late = daysBetween(t.dueDate, endDate);
+  return late > 0 ? late * FINE_PER_DAY : 0;
+}
+
+function issueBook(){
+  const bookId = document.getElementById('issue-book').value;
+  const borrowerId = document.getElementById('issue-borrower').value;
+  const issueDate = document.getElementById('issue-date').value || todayStr();
+  const period = parseInt(document.getElementById('issue-period').value) || 14;
+  if(!bookId || !borrowerId){ showToast('Select a book and a borrower'); return; }
+
+  const book = books.find(b=>b.id===bookId);
+  if(!book || book.availableCopies<=0){ showToast('No copies available'); return; }
+
+  const due = new Date(issueDate);
+  due.setDate(due.getDate() + period);
+
+  txns.push({
+    id: uid('tx'), bookId, borrowerId,
+    issueDate, dueDate: due.toISOString().slice(0,10),
+    returnDate: null, status: 'issued', fine: 0
+  });
+  book.availableCopies -= 1;
+
+  saveTxnsStore(); saveBooksStore();
+  closeModal('modal-issue');
+  renderAll();
+  showToast('Book issued — due ' + fmtDate(due));
+}
+
+function returnBook(txId){
+  const t = txns.find(x=>x.id===txId);
+  if(!t || t.status==='returned') return;
+  t.returnDate = todayStr();
+  t.fine = fineFor(t);
+  t.status = 'returned';
+  const book = books.find(b=>b.id===t.bookId);
+  if(book) book.availableCopies = Math.min(book.totalCopies, book.availableCopies+1);
+
+  saveTxnsStore(); saveBooksStore();
+  renderAll();
+  showToast(t.fine>0 ? `Returned — fine due: Rs. ${t.fine}` : 'Returned on time — no fine');
+}
+
+function renderCirculation(){
+  const active = txns.filter(t=>t.status!=='returned');
+  const body = document.getElementById('circulation-body');
+  const emptyEl = document.getElementById('circulation-empty');
+
+  if(!active.length){ body.innerHTML=''; emptyEl.classList.remove('hidden'); return; }
+  emptyEl.classList.add('hidden');
+
+  body.innerHTML = active.sort((a,b)=> new Date(a.dueDate)-new Date(b.dueDate)).map(t=>{
+    const book = books.find(b=>b.id===t.bookId) || {title:'Unknown title'};
+    const borrower = borrowers.find(b=>b.id===t.borrowerId) || {name:'Unknown'};
+    const overdue = isOverdue(t);
+    return `<tr>
+      <td>${escapeHtml(book.title)}</td>
+      <td>${escapeHtml(borrower.name)}</td>
+      <td class="muted-text">${fmtDate(t.issueDate)}</td>
+      <td><span class="stamp-box ${overdue?'overdue':'ok'}">${fmtDate(t.dueDate)}</span></td>
+      <td>${overdue ? '<span class="badge overdue">Overdue</span>' : '<span class="badge issued">Issued</span>'}</td>
+      <td><button class="btn small" onclick="returnBook('${t.id}')">Return</button></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ======================= OVERDUE & FINES ======================= */
+function renderOverdue(){
+  const overdueList = txns.filter(isOverdue);
+  const body = document.getElementById('overdue-body');
+  const emptyEl = document.getElementById('overdue-empty');
+
+  if(!overdueList.length){ body.innerHTML=''; emptyEl.classList.remove('hidden'); return; }
+  emptyEl.classList.add('hidden');
+
+  body.innerHTML = overdueList.sort((a,b)=> new Date(a.dueDate)-new Date(b.dueDate)).map(t=>{
+    const book = books.find(b=>b.id===t.bookId) || {title:'Unknown title'};
+    const borrower = borrowers.find(b=>b.id===t.borrowerId) || {name:'Unknown'};
+    const lateDays = daysBetween(t.dueDate, todayStr());
+    return `<tr>
+      <td>${escapeHtml(book.title)}</td>
+      <td>${escapeHtml(borrower.name)}</td>
+      <td>${fmtDate(t.dueDate)}</td>
+      <td><span class="stamp-box overdue">${lateDays} day${lateDays===1?'':'s'}</span></td>
+      <td style="font-family:var(--font-mono); font-weight:700; color:var(--stamp);">Rs. ${lateDays*FINE_PER_DAY}</td>
+      <td><button class="btn small" onclick="returnBook('${t.id}')">Settle &amp; return</button></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ======================= DASHBOARD ======================= */
+function renderDashboard(){
+  document.getElementById('stat-total-books').textContent = books.length;
+  document.getElementById('stat-total-copies').textContent = books.reduce((s,b)=>s+b.availableCopies,0);
+  const issued = txns.filter(t=>t.status!=='returned').length;
+  document.getElementById('stat-issued').textContent = issued;
+  document.getElementById('stat-overdue').textContent = txns.filter(isOverdue).length;
+
+  const recent = txns.slice().sort((a,b)=> new Date(b.issueDate)-new Date(a.issueDate)).slice(0,6);
+  const body = document.getElementById('dashboard-recent');
+  if(!recent.length){
+    body.innerHTML = `<tr><td colspan="5" class="muted-text" style="text-align:center;padding:24px;">No circulation activity yet</td></tr>`;
+    return;
+  }
+  body.innerHTML = recent.map(t=>{
+    const book = books.find(b=>b.id===t.bookId) || {title:'Unknown title'};
+    const borrower = borrowers.find(b=>b.id===t.borrowerId) || {name:'Unknown'};
+    const overdue = isOverdue(t);
+    let statusBadge = t.status==='returned' ? '<span class="badge returned">Returned</span>'
+      : overdue ? '<span class="badge overdue">Overdue</span>' : '<span class="badge issued">Issued</span>';
+    return `<tr>
+      <td>${escapeHtml(book.title)}</td>
+      <td>${escapeHtml(borrower.name)}</td>
+      <td class="muted-text">${fmtDate(t.issueDate)}</td>
+      <td>${fmtDate(t.dueDate)}</td>
+      <td>${statusBadge}</td>
+    </tr>`;
+  }).join('');
+}
+
+/* ======================= RENDER ALL ======================= */
+function renderAll(){
+  renderDashboard();
+  renderCatalog();
+  renderBorrowers();
+  renderCirculation();
+  renderOverdue();
+}
+
+/* ======================= TOAST ======================= */
+let toastTimer;
+function showToast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> el.classList.remove('show'), 2800);
+}
+
+/* ======================= SEED (first run only) ======================= */
+async function seedIfEmpty(){
+  const existing = await loadKey(STORE_KEYS.books, null);
+  if(existing !== null) return; // already has data (even if empty array)
+  books = [
+    { id: uid('bk'), title:'Introduction to Algorithms', author:'Cormen, Leiserson, Rivest, Stein', isbn:'978-0262046305', publisher:'MIT Press', year:'2022', category:'Computer Science', totalCopies:3, availableCopies:2, addedDate: todayStr() },
+    { id: uid('bk'), title:'Clean Code', author:'Robert C. Martin', isbn:'978-0132350884', publisher:'Prentice Hall', year:'2008', category:'Software Engineering', totalCopies:2, availableCopies:2, addedDate: todayStr() },
+    { id: uid('bk'), title:'Design Patterns', author:'Gang of Four', isbn:'978-0201633610', publisher:'Addison-Wesley', year:'1994', category:'Software Engineering', totalCopies:2, availableCopies:1, addedDate: todayStr() },
+  ];
+  borrowers = [
+    { id: uid('br'), name:'Ayesha Khan', roll:'SP22-BSE-012', phone:'0301-1112233', email:'ayesha@example.edu.pk', joinDate: todayStr() },
+    { id: uid('br'), name:'Bilal Ahmed', roll:'SP22-BSE-021', phone:'0333-4445566', email:'bilal@example.edu.pk', joinDate: todayStr() },
+  ];
+  const overdueDue = new Date(); overdueDue.setDate(overdueDue.getDate()-4);
+  const okDue = new Date(); okDue.setDate(okDue.getDate()+9);
+  txns = [
+    { id: uid('tx'), bookId: books[0].id, borrowerId: borrowers[0].id, issueDate: new Date(new Date().setDate(new Date().getDate()-18)).toISOString().slice(0,10), dueDate: overdueDue.toISOString().slice(0,10), returnDate:null, status:'issued', fine:0 },
+    { id: uid('tx'), bookId: books[2].id, borrowerId: borrowers[1].id, issueDate: new Date(new Date().setDate(new Date().getDate()-5)).toISOString().slice(0,10), dueDate: okDue.toISOString().slice(0,10), returnDate:null, status:'issued', fine:0 },
+  ];
+  await persist(STORE_KEYS.books, books);
+  await persist(STORE_KEYS.borrowers, borrowers);
+  await persist(STORE_KEYS.txns, txns);
+}
+
+(async function init(){
+  await seedIfEmpty();
+  await loadAll();
+})();
+</script>
+</body>
+</html>
